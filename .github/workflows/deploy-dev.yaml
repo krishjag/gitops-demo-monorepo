@@ -9,7 +9,7 @@ on:
       - 'services/*/package*.json'
 
 env:
-  ACR_REGISTRY: krishjag.azurecr.io
+  ACR_REGISTRY: acrgitopsdemo.azurecr.io
 
 jobs:
   detect-changes:

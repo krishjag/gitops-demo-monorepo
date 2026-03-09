@@ -1,5 +1,5 @@
 image:
-  repository: krishjag.azurecr.io/gitops-demo-api
+  repository: acrgitopsdemo.azurecr.io/gitops-demo-api
   tag: latest
   pullPolicy: IfNotPresent
 
