@@ -1,0 +1,12 @@
+image:
+  repository: krishjag.azurecr.io/gitops-demo-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 8080
+
+containerPort: 8080

@@ -1,0 +1,49 @@
+name: Promote to Prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Service to promote'
+        required: true
+        type: choice
+        options:
+          - api
+          - worker
+          - frontend
+      image_tag:
+        description: 'Image tag to promote to production'
+        required: true
+        type: string
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create promotion branch
+        run: |
+          BRANCH_NAME="promote/${{ inputs.service }}-${{ inputs.image_tag }}"
+          git checkout -b "${BRANCH_NAME}"
+
+      - name: Update prod image tag
+        run: |
+          yq e '.image.tag = "${{ inputs.image_tag }}"' -i services/${{ inputs.service }}/helm/values-prod.yaml
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add services/${{ inputs.service }}/helm/values-prod.yaml
+          git commit -m "promote: update ${{ inputs.service }} prod image to ${{ inputs.image_tag }}"
+          git push -u origin HEAD
+
+      - name: Create pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create \
+            --title "promote: ${{ inputs.service }} to ${{ inputs.image_tag }}" \
+            --body "Promotes ${{ inputs.service }} to production with image tag \`${{ inputs.image_tag }}\`." \
+            --base main

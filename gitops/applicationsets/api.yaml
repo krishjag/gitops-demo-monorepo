@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: api
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            cluster: https://kubernetes.default.svc
+            imageTag: latest
+            replicaCount: "1"
+          - env: prod
+            cluster: https://kubernetes.default.svc
+            imageTag: stable
+            replicaCount: "3"
+  template:
+    metadata:
+      name: api-{{env}}
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/krishjag/gitops-demo-monorepo
+        targetRevision: HEAD
+        path: services/api/helm
+        helm:
+          valueFiles:
+            - values.yaml
+            - values-{{env}}.yaml
+          parameters:
+            - name: image.tag
+              value: '{{imageTag}}'
+            - name: replicaCount
+              value: '{{replicaCount}}'
+      destination:
+        server: '{{cluster}}'
+        namespace: '{{env}}-api'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

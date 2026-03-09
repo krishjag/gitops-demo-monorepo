@@ -1,0 +1,53 @@
+name: Prod Sync Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/*/helm/templates/**'
+      - 'services/*/helm/Chart.yaml'
+
+env:
+  ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
+  ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect affected services and pause prod auto-sync
+        run: |
+          AFFECTED=$(git diff --name-only HEAD~1 HEAD -- 'services/*/helm/templates/' 'services/*/helm/Chart.yaml' | cut -d'/' -f2 | sort -u)
+          for SERVICE in ${AFFECTED}; do
+            APP_NAME="${SERVICE}-prod"
+            echo "Pausing auto-sync for ${APP_NAME}"
+            curl -s -k -X PATCH \
+              "${ARGOCD_SERVER}/api/v1/applications/${APP_NAME}" \
+              -H "Authorization: Bearer ${ARGOCD_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d '{
+                "spec": {
+                  "syncPolicy": {
+                    "automated": null
+                  }
+                }
+              }'
+          done
+
+      - name: Notify team
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AFFECTED=$(git diff --name-only HEAD~1 HEAD -- 'services/*/helm/templates/' 'services/*/helm/Chart.yaml' | cut -d'/' -f2 | sort -u)
+          SERVICES_LIST=$(echo ${AFFECTED} | tr ' ' ', ')
+          gh issue create \
+            --title "Structural change detected — prod sync paused for: ${SERVICES_LIST}" \
+            --body "Structural changes to Helm templates or Chart.yaml were pushed to main for: **${SERVICES_LIST}**
+
+          **Action required:** Validate changes in dev, then re-enable auto-sync for affected prod Applications via ArgoCD UI.
+
+          **Commit:** ${{ github.sha }}"
