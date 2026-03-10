@@ -1,3 +1,3 @@
 image:
-  tag: stable
+  tag: latest
 replicaCount: 3
