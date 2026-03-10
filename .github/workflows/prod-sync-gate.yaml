@@ -6,13 +6,35 @@ on:
     paths:
       - 'services/*/helm/templates/**'
       - 'services/*/helm/Chart.yaml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to perform'
+        required: true
+        type: choice
+        options:
+          - re-enable-prod-sync
+      service:
+        description: 'Service to re-enable (leave empty for all)'
+        required: false
+        type: choice
+        options:
+          - all
+          - api
+          - worker
+          - frontend
 
 env:
   ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
   ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
-  gate:
+  pause:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +45,7 @@ jobs:
         run: |
           AFFECTED=$(git diff --name-only HEAD~1 HEAD -- 'services/*/helm/templates/' 'services/*/helm/Chart.yaml' | cut -d'/' -f2 | sort -u)
           for SERVICE in ${AFFECTED}; do
-            APP_NAME="${SERVICE}-prod"
+            APP_NAME="${SERVICE}-monorepo-prod"
             echo "Pausing auto-sync for ${APP_NAME}"
             curl -s -k -X PATCH \
               "${ARGOCD_SERVER}/api/v1/applications/${APP_NAME}" \
@@ -38,16 +60,59 @@ jobs:
               }'
           done
 
-      - name: Notify team
+      - name: Create issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           AFFECTED=$(git diff --name-only HEAD~1 HEAD -- 'services/*/helm/templates/' 'services/*/helm/Chart.yaml' | cut -d'/' -f2 | sort -u)
           SERVICES_LIST=$(echo ${AFFECTED} | tr ' ' ', ')
           gh issue create \
-            --title "Structural change detected — prod sync paused for: ${SERVICES_LIST}" \
+            --title "Structural change — prod sync paused for: ${SERVICES_LIST}" \
+            --label "prod-sync-paused" \
             --body "Structural changes to Helm templates or Chart.yaml were pushed to main for: **${SERVICES_LIST}**
 
-          **Action required:** Validate changes in dev, then re-enable auto-sync for affected prod Applications via ArgoCD UI.
+          **Action required:**
+          1. Validate changes in dev
+          2. Run the **Prod Sync Gate** workflow with action **re-enable-prod-sync**
 
           **Commit:** ${{ github.sha }}"
+
+  re-enable:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 're-enable-prod-sync'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-enable prod auto-sync
+        run: |
+          if [ "${{ inputs.service }}" = "all" ] || [ -z "${{ inputs.service }}" ]; then
+            SERVICES="api worker frontend"
+          else
+            SERVICES="${{ inputs.service }}"
+          fi
+          for SERVICE in ${SERVICES}; do
+            APP_NAME="${SERVICE}-monorepo-prod"
+            echo "Re-enabling auto-sync for ${APP_NAME}"
+            curl -s -k -X PATCH \
+              "${ARGOCD_SERVER}/api/v1/applications/${APP_NAME}" \
+              -H "Authorization: Bearer ${ARGOCD_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d '{
+                "spec": {
+                  "syncPolicy": {
+                    "automated": {
+                      "prune": true,
+                      "selfHeal": true
+                    },
+                    "syncOptions": ["CreateNamespace=true"]
+                  }
+                }
+              }'
+          done
+
+      - name: Close related issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ISSUES=$(gh issue list --label "prod-sync-paused" --state open --json number -q '.[].number')
+          for ISSUE in ${ISSUES}; do
+            gh issue close "${ISSUE}" --comment "Auto-sync re-enabled via Prod Sync Gate workflow."
+          done

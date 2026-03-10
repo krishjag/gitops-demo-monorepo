@@ -1,0 +1,8 @@
+{
+  "name": "gitops-demo-api",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "cp -r src dist",
+    "start": "node dist/index.js"
+  }
+}

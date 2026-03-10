@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: worker
+  name: worker-monorepo
   namespace: argocd
 spec:
   generators:
@@ -17,7 +17,7 @@ spec:
             replicaCount: "3"
   template:
     metadata:
-      name: worker-{{env}}
+      name: worker-monorepo-{{env}}
     spec:
       project: default
       source:
@@ -35,7 +35,7 @@ spec:
               value: '{{replicaCount}}'
       destination:
         server: '{{cluster}}'
-        namespace: '{{env}}-worker'
+        namespace: '{{env}}-worker-monorepo'
       syncPolicy:
         automated:
           prune: true

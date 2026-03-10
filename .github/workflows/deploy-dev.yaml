@@ -11,6 +11,9 @@ on:
 env:
   ACR_REGISTRY: acrgitopsdemo.azurecr.io
 
+permissions:
+  contents: write
+
 jobs:
   detect-changes:
     runs-on: ubuntu-latest
