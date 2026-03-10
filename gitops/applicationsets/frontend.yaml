@@ -9,11 +9,9 @@ spec:
         elements:
           - env: dev
             cluster: https://kubernetes.default.svc
-            imageTag: latest
             replicaCount: "1"
           - env: prod
             cluster: https://kubernetes.default.svc
-            imageTag: stable
             replicaCount: "3"
   template:
     metadata:
@@ -29,8 +27,6 @@ spec:
             - values.yaml
             - values-{{env}}.yaml
           parameters:
-            - name: image.tag
-              value: '{{imageTag}}'
             - name: replicaCount
               value: '{{replicaCount}}'
       destination:
