@@ -193,7 +193,7 @@ function App() {
         <div className="admin-layout"><section className="panel"><h2>Product editing</h2><p className="muted">Edits are stored in the catalog domain's database.</p>
           <div className="admin-products">{products.map(product => <div key={product.id}><span><strong>{product.name}</strong><small>{product.sku} / {money(product.price_cents)}</small></span><button className="secondary" disabled={busy || token.length < 32} onClick={() => setEditing(product)}>Edit</button></div>)}</div>
         </section><div>
-          {editing ? <ProductForm key={editing.id} product={editing} busy={busy} onSave={product => void run(async () => {
+          {editing ? <ProductForm key={editing.id} product={editing} busy={busy || token.length < 32} onSave={product => void run(async () => {
             await api<Product>(`/api/backoffice/products/${product.id}`, 'PUT', product, token)
             setProducts(await api<Product[]>('/api/catalog/products')); setEditing(null); setMessage('Product updated in the catalog')
           })} /> : <section className="panel editor-placeholder"><span className="supply-symbol">+</span><h2>Keep your catalog current.</h2><p>Select a product to edit its name, category, description or price.</p></section>}

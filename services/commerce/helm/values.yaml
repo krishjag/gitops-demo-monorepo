@@ -1,6 +1,6 @@
 domain: catalog
 registry: acrriatixinnovgitops.azurecr.io
-imageTag: commerce-20261212-2
+imageTag: commerce-20261212-3
 adminSecretName: commerce-admin
 seedSecretName: ""
 gatewayImage: mcr.microsoft.com/oss/v2/istio/proxyv2:v1.31.4-1

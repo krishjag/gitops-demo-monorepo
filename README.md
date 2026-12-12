@@ -26,6 +26,10 @@ root-monorepo [monorepo-bootstrap project]
   frontend-monorepo ApplicationSet
     frontend-monorepo-dev  -> dev-frontend-monorepo (1 replica, auto-sync)
     frontend-monorepo-prod -> prod-frontend-monorepo (3 replicas, manual sync)
+  commerce ApplicationSet
+    commerce-catalog    -> commerce-catalog    (React + Rust, Istio)
+    commerce-orders     -> commerce-orders     (React + Rust, Istio)
+    commerce-backoffice -> commerce-backoffice (React + Rust, Istio)
 ```
 
 These are demo environments, not a production-certified platform.
@@ -116,11 +120,12 @@ nginx 1.28 Alpine on unprivileged port 8080. All images run as UID 10001, includ
 health checks, and have Kubernetes readiness/liveness probes. Review/upgrade
 runtime support before any production use.
 
-Each pod explicitly requests 100m CPU/128Mi and is limited to 250m/256Mi.
-The 12 steady-state pods request 1.2 CPU/1.5Gi total; rolling updates require
+Each original demo pod requests 100m CPU/128Mi and is limited to 250m/256Mi.
+Those 12 steady-state pods request 1.2 CPU/1.5Gi total; rolling updates require
 temporary headroom. There are no additional service-mesh sidecars in these
 namespaces. ACR Basic adds an ongoing registry/storage charge; existing AKS,
-firewall, access and monitoring charges continue.
+firewall, access and monitoring charges continue. Commerce has additional,
+separately documented app/sidecar/gateway requests and persistent disks.
 
 AKS egress must allow `github.com`, the registry login hostname and its actual
 blob storage endpoint. At bootstrap the observed layer redirect was

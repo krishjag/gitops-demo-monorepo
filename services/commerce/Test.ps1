@@ -15,7 +15,8 @@ function Request([string]$Path, [string]$Method = 'GET', $Body = $null, [switch]
     $parameters = @{ Uri = "$base$Path"; Method = $Method; TimeoutSec = 30 }
     if ($Admin) { $parameters.Headers = $headers }
     if ($null -ne $Body) { $parameters.Body = $Body | ConvertTo-Json -Depth 10; $parameters.ContentType = 'application/json' }
-    Invoke-RestMethod @parameters
+    $result = Invoke-RestMethod @parameters
+    return $result
 }
 
 $original = $null
