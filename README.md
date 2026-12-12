@@ -61,6 +61,9 @@ Only the root and projects are applied manually. Argo fetches the committed
 ApplicationSets and charts directly from GitHub. Dev synchronizes automatically.
 In Argo CD, select each `*-prod` app and **Sync** for the initial rollout and for
 later approved changes; prod automatic sync is explicitly disabled in Git.
+Keep `CreateNamespace=true` selected for an initial sync. A Kubernetes
+`operation.sync` request must include the sync options explicitly; omitting
+them from a manual request will not create the destination namespace.
 
 ## Reconciliation and access
 
@@ -136,6 +139,44 @@ were not run for this deployment. Do not use their runtime prod-sync patching
 as an approval gate: ApplicationSets reconcile generated Application policies.
 CI automation/OIDC and protected-branch enforcement are separate setup steps;
 no long-lived ACR or Argo CD credentials were added to GitHub.
+
+## Dockerfile validation
+
+The following baseline applies to each of
+[api/Dockerfile](services/api/Dockerfile),
+[worker/Dockerfile](services/worker/Dockerfile), and
+[frontend/Dockerfile](services/frontend/Dockerfile). Line numbers below refer to
+the original files.
+
+### Score
+- **Grade:** C (60/100) before remediation; A (100/100) after.
+- **Priority:** high before remediation; low after.
+- **Strategy:** rewrite final-stage runtime setup.
+
+### Issues (4 per Dockerfile)
+
+#### Security (1)
+- *error* `no-root-user` (line 1) - No explicit non-root runtime user.
+
+#### Performance (1)
+- *info* `dependency-order` (line 3) - Broad source copy before package manifest.
+
+#### Best practices (2)
+- *info* `require-healthcheck` (line 1) - No image health check.
+- *info* `missing-attribution-labels` (line 1) - No containerization attribution.
+
+### Result
+Wrote remediated Dockerfiles; four baseline issues fixed in each.
+
+### Diff summary
+- **Added:** explicit manifest/source copies, non-root user, health check, label.
+- **Removed:** broad `COPY . .`.
+- **Modified:** frontend nginx version tag/configuration and unprivileged port.
+
+### Next steps
+1. Rebuild completed with Linux/amd64 Docker-format images.
+2. Baseline self-check passed with no remaining listed-rule findings.
+3. Use the existing Helm readiness/liveness probes; image HTTP smoke tests passed.
 
 ## Multi-Repo Variant
 
