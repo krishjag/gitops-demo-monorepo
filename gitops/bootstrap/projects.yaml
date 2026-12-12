@@ -1,0 +1,47 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monorepo-bootstrap
+  namespace: argocd
+spec:
+  description: Trusted admin-owned monorepo app-of-apps orchestration
+  sourceRepos:
+    - https://github.com/krishjag/gitops-demo-monorepo
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: ApplicationSet
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monorepo-workloads
+  namespace: argocd
+spec:
+  description: Monorepo demo workloads restricted to six service namespaces
+  sourceRepos:
+    - https://github.com/krishjag/gitops-demo-monorepo
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: dev-api-monorepo
+    - server: https://kubernetes.default.svc
+      namespace: prod-api-monorepo
+    - server: https://kubernetes.default.svc
+      namespace: dev-frontend-monorepo
+    - server: https://kubernetes.default.svc
+      namespace: prod-frontend-monorepo
+    - server: https://kubernetes.default.svc
+      namespace: dev-worker-monorepo
+    - server: https://kubernetes.default.svc
+      namespace: prod-worker-monorepo
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service

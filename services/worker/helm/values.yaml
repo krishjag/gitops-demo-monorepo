@@ -1,5 +1,5 @@
 image:
-  repository: acrgitopsdemo.azurecr.io/gitops-demo-worker
+  repository: acrriatixinnovgitops.azurecr.io/gitops-demo-worker
   tag: latest
   pullPolicy: IfNotPresent
 

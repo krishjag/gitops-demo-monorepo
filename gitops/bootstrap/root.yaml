@@ -4,15 +4,15 @@ metadata:
   name: root-monorepo
   namespace: argocd
 spec:
-  project: default
+  project: monorepo-bootstrap
   source:
     repoURL: https://github.com/krishjag/gitops-demo-monorepo
-    targetRevision: HEAD
+    targetRevision: aks-automatic
     path: gitops/applicationsets
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
   syncPolicy:
     automated:
-      prune: true
+      prune: false
       selfHeal: true

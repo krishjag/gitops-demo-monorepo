@@ -1,3 +1,3 @@
 image:
-  tag: latest
+  tag: aks-20261212-1
 replicaCount: 1

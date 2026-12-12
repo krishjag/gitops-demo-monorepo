@@ -4,6 +4,10 @@ metadata:
   name: frontend-monorepo
   namespace: argocd
 spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  syncPolicy:
+    preserveResourcesOnDeletion: true
   generators:
     - list:
         elements:
@@ -15,26 +19,34 @@ spec:
             replicaCount: "3"
   template:
     metadata:
-      name: frontend-monorepo-{{env}}
+      name: frontend-monorepo-{{.env}}
     spec:
-      project: default
+      project: monorepo-workloads
       source:
         repoURL: https://github.com/krishjag/gitops-demo-monorepo
-        targetRevision: HEAD
+        targetRevision: aks-automatic
         path: services/frontend/helm
         helm:
           valueFiles:
             - values.yaml
-            - values-{{env}}.yaml
+            - values-{{.env}}.yaml
           parameters:
             - name: replicaCount
-              value: '{{replicaCount}}'
+              value: '{{.replicaCount}}'
       destination:
-        server: '{{cluster}}'
-        namespace: '{{env}}-frontend-monorepo'
+        server: '{{.cluster}}'
+        namespace: '{{.env}}-frontend-monorepo'
       syncPolicy:
-        automated:
-          prune: true
-          selfHeal: true
+        managedNamespaceMetadata:
+          labels:
+            istio-injection: disabled
         syncOptions:
           - CreateNamespace=true
+          - FailOnSharedResource=true
+  templatePatch: |
+    spec:
+      syncPolicy:
+        automated:
+          enabled: {{ eq .env "dev" }}
+          prune: true
+          selfHeal: true
