@@ -1,0 +1,12 @@
+domain: catalog
+registry: acrriatixinnovgitops.azurecr.io
+imageTag: commerce-20261212-2
+adminSecretName: commerce-admin
+seedSecretName: ""
+gatewayImage: mcr.microsoft.com/oss/v2/istio/proxyv2:v1.31.4-1
+apiResources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+uiResources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 200m, memory: 256Mi }

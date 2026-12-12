@@ -1,0 +1,8 @@
+**/target/
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+.commerce-private/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

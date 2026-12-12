@@ -1,0 +1,88 @@
+{{- if eq .Values.domain "catalog" }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: commerce-gateway
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: commerce-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { istio: commerce-ingress }
+  template:
+    metadata:
+      labels: { istio: commerce-ingress }
+      annotations:
+        inject.istio.io/templates: gateway
+        sidecar.istio.io/inject: "true"
+    spec:
+      serviceAccountName: commerce-gateway
+      containers:
+        - name: istio-proxy
+          image: "{{ .Values.gatewayImage }}"
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: status-port, containerPort: 15021 }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /healthz/ready, port: 15021 }
+          livenessProbe:
+            httpGet: { path: /healthz/ready, port: 15021 }
+            initialDelaySeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: commerce-gateway
+spec:
+  type: ClusterIP
+  selector: { istio: commerce-ingress }
+  ports: [{ name: http, port: 80, targetPort: 8080 }]
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: commerce-gateway
+spec:
+  selector: { istio: commerce-ingress }
+  servers:
+    - port: { number: 80, name: http, protocol: HTTP }
+      hosts: ["*"]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: commerce
+spec:
+  hosts: ["*"]
+  gateways: [commerce-gateway]
+  http:
+    - match: [{ uri: { prefix: /api/catalog/ } }]
+      route:
+        - destination: { host: catalog-api.commerce-catalog.svc.cluster.local, port: { number: 8080 } }
+    - match: [{ uri: { prefix: /api/orders/ } }]
+      route:
+        - destination: { host: orders-api.commerce-orders.svc.cluster.local, port: { number: 8080 } }
+    - match: [{ uri: { prefix: /api/backoffice/ } }]
+      route:
+        - destination: { host: backoffice-api.commerce-backoffice.svc.cluster.local, port: { number: 8080 } }
+    - match:
+        - { uri: { prefix: /internal } }
+        - { uri: { prefix: /api/ } }
+      directResponse:
+        status: 404
+    - match: [{ uri: { prefix: /backoffice } }]
+      route:
+        - destination: { host: commerce-ui.commerce-backoffice.svc.cluster.local, port: { number: 8080 } }
+    - match: [{ uri: { prefix: /cart } }]
+      route:
+        - destination: { host: commerce-ui.commerce-orders.svc.cluster.local, port: { number: 8080 } }
+    - route:
+        - destination: { host: commerce-ui.commerce-catalog.svc.cluster.local, port: { number: 8080 } }
+{{- end }}

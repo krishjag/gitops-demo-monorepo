@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: commerce
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - list:
+        elements:
+          - domain: catalog
+          - domain: orders
+          - domain: backoffice
+  template:
+    metadata:
+      name: commerce-{{.domain}}
+    spec:
+      project: commerce
+      source:
+        repoURL: https://github.com/krishjag/gitops-demo-monorepo
+        targetRevision: aks-automatic
+        path: services/commerce/helm
+        helm:
+          parameters:
+            - name: domain
+              value: '{{.domain}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: commerce-{{.domain}}
+      syncPolicy:
+        automated:
+          enabled: true
+          prune: true
+          selfHeal: true
+        managedNamespaceMetadata:
+          labels:
+            istio.io/rev: asm-1-31
+            riatix.com/domain: commerce
+        syncOptions:
+          - CreateNamespace=true
+          - FailOnSharedResource=true

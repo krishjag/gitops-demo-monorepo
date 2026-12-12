@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: commerce
+  namespace: argocd
+spec:
+  description: Commerce demo bounded to three Istio-enabled domain namespaces
+  sourceRepos:
+    - https://github.com/krishjag/gitops-demo-monorepo
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: commerce-catalog
+    - server: https://kubernetes.default.svc
+      namespace: commerce-orders
+    - server: https://kubernetes.default.svc
+      namespace: commerce-backoffice
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - { group: apps, kind: Deployment }
+    - { group: "", kind: Service }
+    - { group: "", kind: ServiceAccount }
+    - { group: "", kind: PersistentVolumeClaim }
+    - { group: networking.istio.io, kind: Gateway }
+    - { group: networking.istio.io, kind: VirtualService }
+    - { group: networking.istio.io, kind: DestinationRule }
+    - { group: security.istio.io, kind: PeerAuthentication }
+    - { group: security.istio.io, kind: AuthorizationPolicy }

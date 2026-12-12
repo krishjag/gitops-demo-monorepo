@@ -1,0 +1,6 @@
+apiVersion: v2
+name: commerce
+description: React and Rust commerce bounded contexts on the managed Istio mesh
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

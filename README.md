@@ -4,6 +4,14 @@ Mono-repo variant of the GitOps demo. All three services (api, worker, frontend)
 
 ## AKS Automatic deployment
 
+The [commerce domain](services/commerce/README.md) adds catalog/search,
+cart/orders and back-office bounded contexts with React interfaces, Rust APIs,
+separate persistent databases and three Istio-enabled namespaces. Its
+`commerce` ApplicationSet extends the root without changing the six original
+demo Applications. The source Search service denied this client by network
+policy; commerce currently uses 20 clearly labelled synthetic medical products,
+not an extracted dataset.
+
 The `aks-automatic` branch is the live GitOps branch for `aks-riatix-innov`.
 `main` is unchanged. The hierarchy is:
 

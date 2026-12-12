@@ -1,0 +1,22 @@
+:root { font-family: Inter, "Segoe UI", Arial, sans-serif; color: #172e37; background: #f5f7f6; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 360px; }
+a { color: #126a65; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; border: 0; border-radius: 7px; background: #126a65; color: white; font-size: 13px; font-weight: 650; padding: 12px 17px; }
+button:hover { background: #0c514d; }
+button:disabled { opacity: .48; cursor: not-allowed; }
+button.secondary { background: #eaf3f0; color: #126a65; }
+button.link { background: transparent; padding: 4px; color: #126a65; text-decoration: underline; }
+input, select, textarea { display: block; width: 100%; padding: 11px 12px; border: 1px solid #cedbd5; border-radius: 6px; background: #fff; color: #172e37; margin-top: 7px; }
+textarea { min-height: 100px; resize: vertical; }
+label { font-size: 12px; font-weight: 600; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #dfae4a; outline-offset: 3px; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { white-space: pre-line; font-size: clamp(32px, 3.5vw, 48px); line-height: 1.12; letter-spacing: -1.7px; font-weight: 650; margin-bottom: 18px; }
+h2 { font-size: 20px; letter-spacing: -.5px; }
+h3 { font-size: 17px; line-height: 1.4; }
+p { line-height: 1.7; font-size: 14px; }
+small { display: block; line-height: 1.6; }
+code { overflow-wrap: anywhere; font-size: 12px; }

@@ -1,0 +1,157 @@
+{{- if not (has .Values.domain (list "catalog" "orders" "backoffice")) }}
+{{- fail "domain must be catalog, orders or backoffice" }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.domain }}-api
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: commerce-ui
+automountServiceAccountToken: false
+{{- if ne .Values.domain "backoffice" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.domain }}-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 1Gi
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.domain }}-api
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: "{{ .Values.domain }}-api" }
+  template:
+    metadata:
+      labels: { app: "{{ .Values.domain }}-api" }
+      annotations:
+        sidecar.istio.io/proxyCPU: 100m
+        sidecar.istio.io/proxyMemory: 128Mi
+        sidecar.istio.io/proxyCPULimit: 500m
+        sidecar.istio.io/proxyMemoryLimit: 256Mi
+    spec:
+      serviceAccountName: {{ .Values.domain }}-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: "{{ .Values.registry }}/commerce-api:{{ .Values.imageTag }}"
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: DOMAIN, value: "{{ .Values.domain }}" }
+            - { name: DATABASE_PATH, value: /data/commerce.sqlite }
+            - { name: CATALOG_URL, value: "http://catalog-api.commerce-catalog.svc.cluster.local:8080" }
+            - { name: ORDERS_URL, value: "http://orders-api.commerce-orders.svc.cluster.local:8080" }
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef: { name: "{{ .Values.adminSecretName }}", key: token }
+          resources:
+            {{- toYaml .Values.apiResources | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          {{- if ne .Values.domain "backoffice" }}
+          volumeMounts:
+            {{- if ne .Values.domain "backoffice" }}
+            - { name: data, mountPath: /data }
+            {{- end }}
+            {{- if and (eq .Values.domain "catalog") .Values.seedSecretName }}
+            - { name: seed, mountPath: /seed, readOnly: true }
+            {{- end }}
+          {{- end }}
+      {{- if ne .Values.domain "backoffice" }}
+      volumes:
+        {{- if ne .Values.domain "backoffice" }}
+        - name: data
+          persistentVolumeClaim: { claimName: "{{ .Values.domain }}-data" }
+        {{- end }}
+        {{- if and (eq .Values.domain "catalog") .Values.seedSecretName }}
+        - name: seed
+          secret: { secretName: "{{ .Values.seedSecretName }}" }
+        {{- end }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.domain }}-api
+spec:
+  selector: { app: "{{ .Values.domain }}-api" }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: commerce-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: commerce-ui }
+  template:
+    metadata:
+      labels: { app: commerce-ui }
+      annotations:
+        sidecar.istio.io/proxyCPU: 100m
+        sidecar.istio.io/proxyMemory: 128Mi
+        sidecar.istio.io/proxyCPULimit: 500m
+        sidecar.istio.io/proxyMemoryLimit: 256Mi
+    spec:
+      serviceAccountName: commerce-ui
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: ui
+          image: "{{ .Values.registry }}/commerce-web:{{ .Values.imageTag }}"
+          ports: [{ containerPort: 8080 }]
+          resources:
+            {{- toYaml .Values.uiResources | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: temporary, mountPath: /tmp }
+      volumes:
+        - name: temporary
+          emptyDir: { sizeLimit: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: commerce-ui
+spec:
+  selector: { app: commerce-ui }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]
