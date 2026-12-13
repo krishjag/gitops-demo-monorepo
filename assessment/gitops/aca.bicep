@@ -1,7 +1,7 @@
 targetScope = 'resourceGroup'
 
 param appName string
-param desiredVersion string = 'v2'
+param desiredVersion string = 'v1'
 
 resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
   name: 'cae-riatix-innov'
@@ -65,4 +65,3 @@ resource probe 'Microsoft.App/containerApps@2025-01-01' = {
     }
   }
 }
-

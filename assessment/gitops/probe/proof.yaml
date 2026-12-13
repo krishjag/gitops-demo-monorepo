@@ -3,6 +3,5 @@ kind: ConfigMap
 metadata:
   name: gitops-proof-target
 data:
-  version: v2
+  version: v1
   purpose: synthetic-reconciliation-assessment
-
